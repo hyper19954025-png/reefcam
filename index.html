@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>珊瑚缸藍光濾鏡相機 v1.3.3</title>
+  <title>珊瑚缸藍光濾鏡相機 v1.3.4</title>
   <style>
     :root {
       --bg: #070a0d;
-      --panel: rgba(16, 22, 26, 0.88);
+      --panel: rgba(16, 22, 26, 0.90);
       --border: rgba(255, 255, 255, 0.14);
       --text: #eef3f1;
       --muted: #9aa7a1;
@@ -134,22 +134,62 @@
       box-shadow: 0 0 8px var(--accent-blue);
     }
 
-    /* Zoom Pill */
-    .zoom-pill {
+    /* Shutter & Zoom bar inside viewport */
+    .viewport-bottom {
       position: absolute;
       bottom: 14px;
-      left: 50%;
-      transform: translateX(-50%);
-      padding: 6px 16px;
+      left: 0;
+      right: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      z-index: 12;
+      pointer-events: none;
+    }
+
+    .zoom-pill {
+      pointer-events: auto;
+      padding: 5px 14px;
       border-radius: 999px;
       background: rgba(15, 18, 20, 0.75);
       border: 1px solid rgba(255, 255, 255, 0.22);
       backdrop-filter: blur(8px);
       color: #fff;
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 700;
-      z-index: 10;
       cursor: pointer;
+    }
+
+    .shutter-btn {
+      pointer-events: auto;
+      width: 66px;
+      height: 66px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.22);
+      border: 3px solid #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
+      transition: transform 0.08s ease;
+    }
+
+    .shutter-btn::after {
+      content: "";
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      background: #fff;
+    }
+
+    .shutter-btn:active {
+      transform: scale(0.92);
+    }
+
+    .shutter-btn.hidden {
+      display: none;
     }
 
     /* Placeholder when no camera/image */
@@ -186,17 +226,17 @@
     .controls {
       background: #080c0f;
       border-top: 1px solid rgba(255, 255, 255, 0.08);
-      padding: 12px 12px max(16px, env(safe-area-inset-bottom));
+      padding: 10px 12px max(16px, env(safe-area-inset-bottom));
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 8px;
       z-index: 20;
     }
 
-    .row-2 {
+    .row-3 {
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
     }
 
     .row-4 {
@@ -211,8 +251,8 @@
       background: rgba(255, 255, 255, 0.06);
       color: var(--text);
       border-radius: 14px;
-      padding: 12px 8px;
-      font-size: 13px;
+      padding: 11px 6px;
+      font-size: 12px;
       font-weight: 600;
       cursor: pointer;
       transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
@@ -239,7 +279,7 @@
       position: absolute;
       left: 12px;
       right: 12px;
-      bottom: 138px;
+      bottom: 132px;
       background: var(--panel);
       border: 1px solid rgba(255, 255, 255, 0.16);
       border-radius: 18px;
@@ -357,28 +397,32 @@
           <span class="status-dot" id="statusDot"></span>
           <span id="statusText">自動肉眼已套用</span>
           <span style="opacity:0.45;">|</span>
-          <span>v1.3.3</span>
+          <span>v1.3.4</span>
         </div>
       </div>
 
       <div class="toast" id="toast"></div>
 
       <div class="empty-state" id="emptyState">
-        <p>請開啟相機或匯入珊瑚缸照片。v1.3.3 已加入「全白光防呆分流」，避免白光或強白光過度補償發黃綠。</p>
+        <p>請開啟相機或匯入珊瑚缸照片。v1.3.4 已補回快門拍照鍵與常駐「匯入照片」按鈕，並保留全白光防呆分流。</p>
         <div class="empty-actions">
           <button class="btn primary" id="btnStartCamera">開啟相機</button>
-          <button class="btn" id="btnUpload">匯入照片</button>
+          <button class="btn" id="btnUploadEmpty">匯入照片</button>
         </div>
-        <input type="file" id="fileInput" accept="image/*" hidden />
       </div>
 
-      <div class="zoom-pill" id="zoomPill">1.0x ▾</div>
+      <input type="file" id="fileInput" accept="image/*" hidden />
+
+      <div class="viewport-bottom">
+        <div class="zoom-pill" id="zoomPill">1.0x ▾</div>
+        <button class="shutter-btn hidden" id="btnShutter" title="拍照" aria-label="拍照"></button>
+      </div>
     </div>
 
     <!-- Settings Drawer -->
     <div class="drawer" id="settingsDrawer">
       <div class="drawer-header">
-        <span>光譜分流與濾鏡參數 (v1.3.3)</span>
+        <span>光譜分流與濾鏡參數 (v1.3.4)</span>
         <button class="btn" id="btnCloseDrawer" style="padding:4px 10px;font-size:11px;">關閉</button>
       </div>
 
@@ -420,7 +464,8 @@
     </div>
 
     <div class="controls">
-      <div class="row-2">
+      <div class="row-3">
+        <button class="btn" id="btnImportBar">匯入照片</button>
         <button class="btn" id="btnDepth">景深</button>
         <button class="btn" id="btnSettings">設定</button>
       </div>
@@ -434,7 +479,7 @@
   </div>
 
   <script>
-    const VERSION = "v1.3.3";
+    const VERSION = "v1.3.4";
 
     const video = document.getElementById("video");
     const canvas = document.getElementById("canvas");
@@ -451,7 +496,9 @@
     const mBranch = document.getElementById("mBranch");
 
     const btnStartCamera = document.getElementById("btnStartCamera");
-    const btnUpload = document.getElementById("btnUpload");
+    const btnUploadEmpty = document.getElementById("btnUploadEmpty");
+    const btnImportBar = document.getElementById("btnImportBar");
+    const btnShutter = document.getElementById("btnShutter");
     const btnSettings = document.getElementById("btnSettings");
     const btnCloseDrawer = document.getElementById("btnCloseDrawer");
     const settingsDrawer = document.getElementById("settingsDrawer");
@@ -498,10 +545,14 @@
       return v < min ? min : v > max ? max : v;
     }
 
-    /**
-     * v1.3.3 光譜分析：估算畫面平均藍紅比 (B/R) 與高光佔比
-     * 使用降採樣加速，確保手機端即時預覽與照片處理流暢
-     */
+    function updateShutterVisibility() {
+      if (isCameraMode && !sourceImage) {
+        btnShutter.classList.remove("hidden");
+      } else {
+        btnShutter.classList.add("hidden");
+      }
+    }
+
     function analyzeSpectrum(imageData) {
       const data = imageData.data;
       const totalPixels = data.length / 4;
@@ -533,10 +584,6 @@
       return { avgR, avgG, avgB, brRatio, hiRatio };
     }
 
-    /**
-     * v1.3.3 全白光防呆分流邏輯
-     * 當 B/R 低於門檻，代表畫面並非重度藍光主導，自動壓低藍光濾鏡補償權重
-     */
     function computeBranchWeights(stats) {
       if (state.mode === "blue") {
         return { label: "藍光濾鏡", branch: "blue", blueWeight: 1.0 * state.strength, whiteWeight: 0.0 };
@@ -546,11 +593,9 @@
       }
 
       const th = state.whiteThresholdBR;
-      // 平滑過渡區間：th ~ th + 0.65
       const rawT = (stats.brRatio - th) / 0.65;
       let blueWeight = Math.max(0, Math.min(1, rawT));
 
-      // 若高光佔比高 (> 18%)，額外收斂藍光補償避免白光死白與泥黃
       if (stats.hiRatio > 0.18) {
         const hiPenalty = Math.max(0.25, 1 - (stats.hiRatio - 0.18) * 2.2);
         blueWeight *= hiPenalty;
@@ -605,12 +650,10 @@
       const ww = branch.whiteWeight;
       const hiProt = state.highlightProtect;
 
-      // 藍光反轉基礎參數
       const blueRMult = 1 + 0.58 * bw;
       const blueGMult = 1 + 0.08 * bw;
       const blueBMult = 1 - 0.36 * bw;
 
-      // 白光輕量微調參數 (低幹擾、避免拉成橄欖黃綠)
       const whiteContrast = 1 + 0.08 * ww;
       const whiteSatBoost = 1 + 0.12 * ww;
 
@@ -620,7 +663,6 @@
         let b = data[i + 2];
 
         const luma = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-        // 高光保護係數：接近 255 時平緩收斂補償力道
         const hiMask = luma > 180 ? 1 - ((luma - 180) / 75) * hiProt : 1;
 
         if (bw > 0) {
@@ -633,7 +675,6 @@
         }
 
         if (ww > 0) {
-          // 輕微去霧與對比，不硬拉黃綠通道
           r = (r - 128) * whiteContrast + 128;
           g = (g - 128) * whiteContrast + 128;
           b = (b - 128) * whiteContrast + 128;
@@ -671,7 +712,6 @@
       canvas.width = srcW;
       canvas.height = srcH;
 
-      // 縮放裁切
       const cropW = srcW / state.zoom;
       const cropH = srcH / state.zoom;
       const sx = (srcW - cropW) / 2;
@@ -683,11 +723,7 @@
       applyFilterToImageData(imgData);
       ctx.putImageData(imgData, 0, 0);
 
-      if (state.depthEnabled) {
-        canvas.style.filter = "contrast(1.03)";
-      } else {
-        canvas.style.filter = "none";
-      }
+      canvas.style.filter = state.depthEnabled ? "contrast(1.03)" : "none";
     }
 
     function startCameraLoop() {
@@ -715,6 +751,7 @@
         isCameraMode = true;
         emptyState.style.display = "none";
         canvas.classList.remove("hidden");
+        updateShutterVisibility();
         startCameraLoop();
         showToast("已開啟相機");
       } catch (err) {
@@ -722,8 +759,37 @@
       }
     }
 
+    function capturePhoto() {
+      if (!isCameraMode || video.readyState < 2) return;
+      const srcW = video.videoWidth;
+      const srcH = video.videoHeight;
+      const cropW = srcW / state.zoom;
+      const cropH = srcH / state.zoom;
+      const sx = (srcW - cropW) / 2;
+      const sy = (srcH - cropH) / 2;
+
+      const off = document.createElement("canvas");
+      off.width = srcW;
+      off.height = srcH;
+      const octx = off.getContext("2d");
+      octx.drawImage(video, sx, sy, cropW, cropH, 0, 0, srcW, srcH);
+
+      const img = new Image();
+      img.onload = () => {
+        sourceImage = img;
+        isCameraMode = false;
+        cancelAnimationFrame(rafId);
+        updateShutterVisibility();
+        renderFrame();
+        showToast("已拍下照片");
+      };
+      img.src = off.toDataURL("image/png");
+    }
+
     btnStartCamera.addEventListener("click", startCamera);
-    btnUpload.addEventListener("click", () => fileInput.click());
+    btnUploadEmpty.addEventListener("click", () => fileInput.click());
+    btnImportBar.addEventListener("click", () => fileInput.click());
+    btnShutter.addEventListener("click", capturePhoto);
 
     fileInput.addEventListener("change", (e) => {
       const file = e.target.files?.[0];
@@ -736,6 +802,7 @@
         cancelAnimationFrame(rafId);
         emptyState.style.display = "none";
         canvas.classList.remove("hidden");
+        updateShutterVisibility();
         renderFrame();
         showToast("照片已載入");
       };
@@ -775,11 +842,13 @@
         sourceImage = null;
         if (stream) {
           isCameraMode = true;
+          updateShutterVisibility();
           startCameraLoop();
           showToast("已返回即時相機");
         } else {
           emptyState.style.display = "flex";
           canvas.classList.add("hidden");
+          updateShutterVisibility();
         }
       } else {
         startCamera();
