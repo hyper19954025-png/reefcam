@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>珊瑚缸藍光濾鏡相機 v1.3.5</title>
+  <title>珊瑚缸藍光濾鏡相機 v1.3.6</title>
   <style>
     :root {
       --bg: #070a0d;
@@ -14,6 +14,7 @@
       --accent: #a6e22e;
       --accent-blue: #4cc9f0;
       --accent-white: #f4f1de;
+      --danger: #ff6b6b;
     }
 
     * {
@@ -141,6 +142,11 @@
       box-shadow: 0 0 8px var(--accent-blue);
     }
 
+    .status-dot.reject-mode {
+      background: var(--danger);
+      box-shadow: 0 0 8px var(--danger);
+    }
+
     .btn-back-top {
       padding: 6px 12px;
       border-radius: 999px;
@@ -155,6 +161,61 @@
 
     .btn-back-top.hidden {
       display: none;
+    }
+
+    /* Reject / Quality Warning Banner */
+    .reject-banner {
+      position: absolute;
+      top: 86px;
+      left: 14px;
+      right: 14px;
+      background: rgba(34, 14, 14, 0.90);
+      border: 1px solid rgba(255, 107, 107, 0.55);
+      border-radius: 14px;
+      padding: 10px 12px;
+      backdrop-filter: blur(12px);
+      z-index: 25;
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    }
+
+    .reject-banner.show {
+      display: flex;
+    }
+
+    .reject-banner-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: #ff9c9c;
+    }
+
+    .reject-banner-desc {
+      font-size: 11px;
+      color: #f3dede;
+      line-height: 1.45;
+    }
+
+    .reject-banner-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .reject-banner-actions button {
+      padding: 5px 10px;
+      font-size: 11px;
+      font-weight: 600;
+      border-radius: 9px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      cursor: pointer;
     }
 
     /* Shutter & Zoom bar inside viewport */
@@ -215,7 +276,7 @@
       display: none;
     }
 
-    /* Fallback Empty State (shown only if camera permission denied or unavailable) */
+    /* Fallback Empty State */
     .empty-state {
       position: absolute;
       inset: 0;
@@ -297,7 +358,7 @@
       color: #e4f8ff;
     }
 
-    /* Filter Selector Popover (for 自動濾鏡) */
+    /* Filter Selector Popover */
     .filter-popover {
       position: absolute;
       left: 12px;
@@ -437,6 +498,23 @@
       margin-top: 2px;
     }
 
+    .toggle-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(0, 0, 0, 0.28);
+      padding: 9px 10px;
+      border-radius: 10px;
+      font-size: 12px;
+      color: #e2ebe7;
+    }
+
+    .toggle-row input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--accent);
+    }
+
     .slider-group {
       display: flex;
       flex-direction: column;
@@ -504,9 +582,23 @@
             <span class="status-dot" id="statusDot"></span>
             <span id="statusText">自動分流已啟用</span>
             <span style="opacity:0.45;">|</span>
-            <span>v1.3.5</span>
+            <span>v1.3.6</span>
           </div>
           <button class="btn-back-top hidden" id="btnBackTop">返回相機</button>
+        </div>
+      </div>
+
+      <!-- 拒修警告橫幅 (極端偏藍 / 嚴重過曝時顯示) -->
+      <div class="reject-banner" id="rejectBanner">
+        <div class="reject-banner-head">
+          <span id="rejectTitle">⚠️ 系統建議拒修</span>
+          <span style="font-size:10px;opacity:0.8;">已保留原圖</span>
+        </div>
+        <div class="reject-banner-desc" id="rejectDesc">
+          此照片超過可修復範圍，強行套用濾鏡會導致色偏或細節破損。
+        </div>
+        <div class="reject-banner-actions">
+          <button id="btnForceEdit">仍強制套用</button>
         </div>
       </div>
 
@@ -544,7 +636,7 @@
     <!-- Settings & Pro Adjustment Drawer -->
     <div class="drawer" id="settingsDrawer">
       <div class="drawer-header">
-        <span>設定與 Pro 調整盤 (v1.3.5)</span>
+        <span>設定與 Pro 調整盤 (v1.3.6)</span>
         <button class="btn" id="btnCloseDrawer" style="padding:4px 10px;font-size:11px;">關閉</button>
       </div>
 
@@ -553,13 +645,18 @@
         <button data-tab="tabPro">Pro 調整盤 (AI)</button>
       </div>
 
-      <!-- Tab 1: Basic Spectrum -->
+      <!-- Tab 1: Basic Spectrum & Reject Protection -->
       <div class="tab-pane active" id="tabBasic">
         <div class="metrics">
           <div>藍紅比 B/R<strong id="mBR">--</strong></div>
           <div>高光佔比<strong id="mHi">--</strong></div>
           <div>目前分流<strong id="mBranch">待偵測</strong></div>
         </div>
+
+        <label class="toggle-row">
+          <span>極端畫質拒修保護（過藍 / 過曝自動跳過）</span>
+          <input type="checkbox" id="chkRejectGuard" checked />
+        </label>
 
         <div class="slider-group">
           <div class="slider-label">
@@ -670,7 +767,7 @@
   </div>
 
   <script>
-    const VERSION = "v1.3.5";
+    const VERSION = "v1.3.6";
 
     const video = document.getElementById("video");
     const canvas = document.getElementById("canvas");
@@ -682,6 +779,12 @@
     const statusText = document.getElementById("statusText");
     const btnBackTop = document.getElementById("btnBackTop");
     const toast = document.getElementById("toast");
+
+    const rejectBanner = document.getElementById("rejectBanner");
+    const rejectTitle = document.getElementById("rejectTitle");
+    const rejectDesc = document.getElementById("rejectDesc");
+    const btnForceEdit = document.getElementById("btnForceEdit");
+    const chkRejectGuard = document.getElementById("chkRejectGuard");
 
     const cameraControls = document.getElementById("cameraControls");
     const editControls = document.getElementById("editControls");
@@ -744,6 +847,8 @@
     let state = {
       compareOriginal: false,
       depthEnabled: false,
+      rejectGuardEnabled: true,
+      forceEditOverride: false,
       mode: "auto", // auto | blue | white
       strength: 1.0,
       whiteThresholdBR: 1.15,
@@ -814,6 +919,19 @@
       showToast("Pro 參數已歸零");
     });
 
+    chkRejectGuard.addEventListener("change", () => {
+      state.rejectGuardEnabled = chkRejectGuard.checked;
+      state.forceEditOverride = false;
+      renderFrame();
+    });
+
+    btnForceEdit.addEventListener("click", () => {
+      state.forceEditOverride = true;
+      rejectBanner.classList.remove("show");
+      renderFrame();
+      showToast("已強制套用濾鏡");
+    });
+
     function showToast(msg) {
       toast.textContent = msg;
       toast.classList.add("show");
@@ -833,6 +951,8 @@
       btnShutter.classList.toggle("hidden", isEdit || !isCameraMode);
       if (isEdit) {
         filterPopover.classList.remove("open");
+      } else {
+        rejectBanner.classList.remove("show");
       }
     }
 
@@ -843,6 +963,8 @@
 
       let sumR = 0, sumG = 0, sumB = 0;
       let hiCount = 0;
+      let clipCount = 0;
+      let redStarvedCount = 0;
       let count = 0;
 
       for (let i = 0; i < data.length; i += 4 * step) {
@@ -855,6 +977,8 @@
 
         const luma = 0.2126 * r + 0.7152 * g + 0.0722 * b;
         if (luma > 210) hiCount++;
+        if (r >= 250 && g >= 250 && b >= 250) clipCount++;
+        if (r <= 10 && b >= 120) redStarvedCount++;
         count++;
       }
 
@@ -863,8 +987,37 @@
       const avgB = sumB / Math.max(1, count);
       const brRatio = avgB / Math.max(1, avgR);
       const hiRatio = hiCount / Math.max(1, count);
+      const clipRatio = clipCount / Math.max(1, count);
+      const redStarvedRatio = redStarvedCount / Math.max(1, count);
 
-      return { avgR, avgG, avgB, brRatio, hiRatio };
+      return { avgR, avgG, avgB, brRatio, hiRatio, clipRatio, redStarvedRatio };
+    }
+
+    /**
+     * v1.3.6 拒修條件檢查：過度偏藍（紅色通道資訊嚴重缺失）或嚴重過曝（死白區域過大）
+     */
+    function checkRejectReason(stats) {
+      if (!state.rejectGuardEnabled || state.forceEditOverride) return null;
+
+      if ((stats.brRatio > 4.2 && stats.avgR < 22) || stats.redStarvedRatio > 0.65) {
+        return {
+          code: "EXTREME_BLUE",
+          badge: "建議拒修(過藍)",
+          title: "⚠️ 建議拒修：照片過度偏藍",
+          desc: `藍紅比達 ${stats.brRatio.toFixed(2)}（紅光訊號嚴重缺失），強行反轉補償會產生嚴重噪點與失真假色。`
+        };
+      }
+
+      if (stats.hiRatio > 0.55 || stats.clipRatio > 0.30) {
+        return {
+          code: "OVEREXPOSED",
+          badge: "建議拒修(過曝)",
+          title: "⚠️ 建議拒修：照片過度曝光",
+          desc: `高光佔比 ${(stats.hiRatio * 100).toFixed(1)}%（死白區域過大），已無足夠色彩細節可供還原。`
+        };
+      }
+
+      return null;
     }
 
     function computeBranchWeights(stats) {
@@ -912,17 +1065,34 @@
 
     function applyFilterAndPro(imageData) {
       const stats = analyzeSpectrum(imageData);
-      const branch = computeBranchWeights(stats);
-
       mBR.textContent = stats.brRatio.toFixed(2);
       mHi.textContent = (stats.hiRatio * 100).toFixed(1) + "%";
-      mBranch.textContent = branch.label;
 
-      statusDot.classList.remove("white-mode", "blue-mode");
+      statusDot.classList.remove("white-mode", "blue-mode", "reject-mode");
+
       if (state.compareOriginal) {
+        mBranch.textContent = "原圖比較";
         statusText.textContent = "原圖比較中";
+        rejectBanner.classList.remove("show");
         return imageData;
       }
+
+      const reject = checkRejectReason(stats);
+      if (reject) {
+        mBranch.textContent = "已拒修";
+        statusDot.classList.add("reject-mode");
+        statusText.textContent = reject.badge;
+        rejectTitle.textContent = reject.title;
+        rejectDesc.textContent = reject.desc;
+        rejectBanner.classList.add("show");
+        // 拒修時保留原圖不做破壞性濾鏡處理
+        return imageData;
+      } else {
+        rejectBanner.classList.remove("show");
+      }
+
+      const branch = computeBranchWeights(stats);
+      mBranch.textContent = branch.label;
 
       if (branch.branch === "white") statusDot.classList.add("white-mode");
       if (branch.branch === "blue") statusDot.classList.add("blue-mode");
@@ -978,17 +1148,14 @@
         }
 
         if (hasPro) {
-          // 曝光與去朦朧
           r = r * expMult + dehazeOffset;
           g = g * expMult + dehazeOffset;
           b = b * expMult + dehazeOffset;
 
-          // 色溫 / 色調
           r += tempShift + tintShift * 0.25;
           g -= tintShift * 0.5;
           b -= tempShift - tintShift * 0.25;
 
-          // 區域亮度 (亮部 / 陰影 / 白色 / 黑色)
           const pl = clamp(0.2126 * r + 0.7152 * g + 0.0722 * b);
           const n = pl / 255;
           const hiW = Math.pow(n, 2);
@@ -1004,12 +1171,10 @@
           g += toneDelta;
           b += toneDelta;
 
-          // 對比 / 清晰度
           r = (r - 128) * conFactor + 128;
           g = (g - 128) * conFactor + 128;
           b = (b - 128) * conFactor + 128;
 
-          // 鮮豔度與飽和度
           const fl = 0.2126 * r + 0.7152 * g + 0.0722 * b;
           const maxC = Math.max(r, g, b);
           const minC = Math.min(r, g, b);
@@ -1084,6 +1249,7 @@
         await video.play();
         sourceImage = null;
         isCameraMode = true;
+        state.forceEditOverride = false;
         emptyState.classList.remove("show");
         canvas.classList.remove("hidden");
         syncModeUI();
@@ -1119,6 +1285,7 @@
         sourceImage = img;
         isCameraMode = false;
         state.compareOriginal = false;
+        state.forceEditOverride = false;
         btnCompare.classList.remove("active");
         cancelAnimationFrame(rafId);
         syncModeUI();
@@ -1144,6 +1311,7 @@
         sourceImage = img;
         isCameraMode = false;
         state.compareOriginal = false;
+        state.forceEditOverride = false;
         btnCompare.classList.remove("active");
         cancelAnimationFrame(rafId);
         emptyState.classList.remove("show");
@@ -1186,6 +1354,7 @@
     btnBackTop.addEventListener("click", () => {
       sourceImage = null;
       state.compareOriginal = false;
+      state.forceEditOverride = false;
       btnCompare.classList.remove("active");
       settingsDrawer.classList.remove("open");
       if (stream) {
@@ -1208,7 +1377,7 @@
       link.download = `reef-filter-${VERSION}-${Date.now()}.jpg`;
       link.href = canvas.toDataURL("image/jpeg", 0.94);
       link.click();
-      showToast("已儲存濾後圖");
+      showToast("已儲存圖片");
     });
 
     zoomPill.addEventListener("click", () => {
@@ -1224,6 +1393,7 @@
         modeButtons.forEach(b => b.classList.remove("active"));
         btn.classList.add("active");
         state.mode = btn.dataset.mode;
+        state.forceEditOverride = false;
         const map = { auto: "自動分流", blue: "藍光濾鏡", white: "白光強化" };
         popStatus.textContent = "目前：" + map[state.mode];
         filterPopover.classList.remove("open");
@@ -1259,7 +1429,6 @@
       renderFrame();
     });
 
-    // 打開介面直接預設進入拍照模式並詢問相機權限
     window.addEventListener("DOMContentLoaded", () => {
       syncModeUI();
       startCamera();
