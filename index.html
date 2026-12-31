@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>珊瑚缸藍光濾鏡相機 v1.3.4</title>
+  <title>珊瑚缸藍光濾鏡相機 v1.3.5</title>
   <style>
     :root {
       --bg: #070a0d;
-      --panel: rgba(16, 22, 26, 0.90);
+      --panel: rgba(16, 22, 26, 0.94);
       --border: rgba(255, 255, 255, 0.14);
       --text: #eef3f1;
       --muted: #9aa7a1;
@@ -101,8 +101,15 @@
       text-shadow: 0 2px 10px rgba(0, 0, 0, 0.65);
     }
 
-    .status-badge {
+    .top-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
       pointer-events: auto;
+    }
+
+    .status-badge {
       display: inline-flex;
       align-items: center;
       gap: 6px;
@@ -132,6 +139,22 @@
     .status-dot.blue-mode {
       background: var(--accent-blue);
       box-shadow: 0 0 8px var(--accent-blue);
+    }
+
+    .btn-back-top {
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(15, 20, 24, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      backdrop-filter: blur(10px);
+      cursor: pointer;
+    }
+
+    .btn-back-top.hidden {
+      display: none;
     }
 
     /* Shutter & Zoom bar inside viewport */
@@ -192,11 +215,11 @@
       display: none;
     }
 
-    /* Placeholder when no camera/image */
+    /* Fallback Empty State (shown only if camera permission denied or unavailable) */
     .empty-state {
       position: absolute;
       inset: 0;
-      display: flex;
+      display: none;
       flex-direction: column;
       align-items: center;
       justify-content: center;
@@ -205,6 +228,10 @@
       text-align: center;
       background: radial-gradient(circle at 50% 40%, #102433 0%, #050708 75%);
       z-index: 5;
+    }
+
+    .empty-state.show {
+      display: flex;
     }
 
     .empty-state p {
@@ -222,21 +249,12 @@
       justify-content: center;
     }
 
-    /* Bottom Control Bar */
+    /* Single-Row Bottom Control Bar */
     .controls {
       background: #080c0f;
       border-top: 1px solid rgba(255, 255, 255, 0.08);
-      padding: 10px 12px max(16px, env(safe-area-inset-bottom));
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
+      padding: 12px 12px max(16px, env(safe-area-inset-bottom));
       z-index: 20;
-    }
-
-    .row-3 {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
     }
 
     .row-4 {
@@ -245,21 +263,26 @@
       gap: 8px;
     }
 
+    .row-4.hidden {
+      display: none;
+    }
+
     button.btn {
       appearance: none;
       border: 1px solid var(--border);
       background: rgba(255, 255, 255, 0.06);
       color: var(--text);
       border-radius: 14px;
-      padding: 11px 6px;
-      font-size: 12px;
+      padding: 13px 6px;
+      font-size: 13px;
       font-weight: 600;
       cursor: pointer;
       transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
+      white-space: nowrap;
     }
 
     button.btn:active {
-      transform: scale(0.97);
+      transform: scale(0.96);
     }
 
     button.btn.active {
@@ -274,22 +297,76 @@
       color: #e4f8ff;
     }
 
-    /* Settings Drawer */
+    /* Filter Selector Popover (for 自動濾鏡) */
+    .filter-popover {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      bottom: 84px;
+      background: var(--panel);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 16px;
+      padding: 12px;
+      backdrop-filter: blur(16px);
+      z-index: 32;
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65);
+    }
+
+    .filter-popover.open {
+      display: flex;
+    }
+
+    .popover-title {
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .mode-pills {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .mode-pills button {
+      padding: 10px 6px;
+      font-size: 12px;
+      font-weight: 600;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .mode-pills button.active {
+      border-color: var(--accent);
+      background: rgba(166, 226, 46, 0.2);
+      color: #f3ffe0;
+    }
+
+    /* Settings & Pro Adjustment Drawer */
     .drawer {
       position: absolute;
       left: 12px;
       right: 12px;
-      bottom: 132px;
+      bottom: 84px;
+      max-height: 62vh;
       background: var(--panel);
       border: 1px solid rgba(255, 255, 255, 0.16);
       border-radius: 18px;
       padding: 14px;
-      backdrop-filter: blur(16px);
-      z-index: 30;
+      backdrop-filter: blur(18px);
+      z-index: 35;
       display: none;
       flex-direction: column;
       gap: 12px;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.72);
     }
 
     .drawer.open {
@@ -302,6 +379,44 @@
       align-items: center;
       font-size: 13px;
       font-weight: 700;
+    }
+
+    .drawer-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: rgba(0, 0, 0, 0.35);
+      padding: 4px;
+      border-radius: 12px;
+    }
+
+    .drawer-tabs button {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 8px 6px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .drawer-tabs button.active {
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+    }
+
+    .tab-pane {
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+      overflow-y: auto;
+      padding-right: 4px;
+      max-height: 44vh;
+    }
+
+    .tab-pane.active {
+      display: flex;
     }
 
     .metrics {
@@ -325,7 +440,7 @@
     .slider-group {
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 3px;
       font-size: 12px;
     }
 
@@ -335,29 +450,20 @@
       color: #d6e0dc;
     }
 
+    .pro-section-title {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: #d9a773;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      padding-bottom: 4px;
+      margin-top: 4px;
+    }
+
     input[type="range"] {
       width: 100%;
       accent-color: var(--accent);
-    }
-
-    .mode-pills {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 6px;
-    }
-
-    .mode-pills button {
-      padding: 7px 4px;
-      font-size: 11px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: rgba(255, 255, 255, 0.05);
-      color: var(--text);
-    }
-
-    .mode-pills button.active {
-      border-color: var(--accent);
-      background: rgba(166, 226, 46, 0.2);
+      margin: 2px 0;
     }
 
     .toast {
@@ -393,20 +499,23 @@
           <div class="sub">REEF / LIGHT LAB</div>
           <div class="title">珊瑚缸<br />藍光濾鏡相機</div>
         </div>
-        <div class="status-badge" id="statusBadge">
-          <span class="status-dot" id="statusDot"></span>
-          <span id="statusText">自動肉眼已套用</span>
-          <span style="opacity:0.45;">|</span>
-          <span>v1.3.4</span>
+        <div class="top-right">
+          <div class="status-badge" id="statusBadge">
+            <span class="status-dot" id="statusDot"></span>
+            <span id="statusText">自動分流已啟用</span>
+            <span style="opacity:0.45;">|</span>
+            <span>v1.3.5</span>
+          </div>
+          <button class="btn-back-top hidden" id="btnBackTop">返回相機</button>
         </div>
       </div>
 
       <div class="toast" id="toast"></div>
 
       <div class="empty-state" id="emptyState">
-        <p>請開啟相機或匯入珊瑚缸照片。v1.3.4 已補回快門拍照鍵與常駐「匯入照片」按鈕，並保留全白光防呆分流。</p>
+        <p>無法直接開啟相機或尚未授權。請點選下方按鈕重試授權，或直接匯入珊瑚缸照片。</p>
         <div class="empty-actions">
-          <button class="btn primary" id="btnStartCamera">開啟相機</button>
+          <button class="btn primary" id="btnStartCamera">重新開啟相機</button>
           <button class="btn" id="btnUploadEmpty">匯入照片</button>
         </div>
       </div>
@@ -419,67 +528,149 @@
       </div>
     </div>
 
-    <!-- Settings Drawer -->
-    <div class="drawer" id="settingsDrawer">
-      <div class="drawer-header">
-        <span>光譜分流與濾鏡參數 (v1.3.4)</span>
-        <button class="btn" id="btnCloseDrawer" style="padding:4px 10px;font-size:11px;">關閉</button>
+    <!-- Filter Mode Popover (相機模式：自動濾鏡) -->
+    <div class="filter-popover" id="filterPopover">
+      <div class="popover-title">
+        <span>選擇濾鏡模式</span>
+        <span id="popStatus" style="color:var(--accent);">目前：自動分流</span>
       </div>
-
-      <div class="metrics">
-        <div>藍紅比 B/R<strong id="mBR">--</strong></div>
-        <div>高光佔比<strong id="mHi">--</strong></div>
-        <div>目前分流<strong id="mBranch">待偵測</strong></div>
-      </div>
-
       <div class="mode-pills">
         <button data-mode="auto" class="active">自動分流</button>
-        <button data-mode="blue">強制藍光</button>
-        <button data-mode="white">白光微調</button>
-      </div>
-
-      <div class="slider-group">
-        <div class="slider-label">
-          <span>藍光濾鏡補償強度</span>
-          <span id="valStrength">100%</span>
-        </div>
-        <input type="range" id="rangeStrength" min="0" max="100" value="100" />
-      </div>
-
-      <div class="slider-group">
-        <div class="slider-label">
-          <span>白光判斷門檻 (B/R)</span>
-          <span id="valThreshold">1.15</span>
-        </div>
-        <input type="range" id="rangeThreshold" min="0.80" max="1.80" step="0.05" value="1.15" />
-      </div>
-
-      <div class="slider-group">
-        <div class="slider-label">
-          <span>高光保護滾降</span>
-          <span id="valHighlight">40%</span>
-        </div>
-        <input type="range" id="rangeHighlight" min="0" max="100" value="40" />
+        <button data-mode="blue">藍光濾鏡</button>
+        <button data-mode="white">白光強化</button>
       </div>
     </div>
 
-    <div class="controls">
-      <div class="row-3">
-        <button class="btn" id="btnImportBar">匯入照片</button>
-        <button class="btn" id="btnDepth">景深</button>
-        <button class="btn" id="btnSettings">設定</button>
+    <!-- Settings & Pro Adjustment Drawer -->
+    <div class="drawer" id="settingsDrawer">
+      <div class="drawer-header">
+        <span>設定與 Pro 調整盤 (v1.3.5)</span>
+        <button class="btn" id="btnCloseDrawer" style="padding:4px 10px;font-size:11px;">關閉</button>
       </div>
-      <div class="row-4">
-        <button class="btn active" id="btnAuto">自動肉眼</button>
+
+      <div class="drawer-tabs">
+        <button class="active" data-tab="tabBasic">基礎與光譜</button>
+        <button data-tab="tabPro">Pro 調整盤 (AI)</button>
+      </div>
+
+      <!-- Tab 1: Basic Spectrum -->
+      <div class="tab-pane active" id="tabBasic">
+        <div class="metrics">
+          <div>藍紅比 B/R<strong id="mBR">--</strong></div>
+          <div>高光佔比<strong id="mHi">--</strong></div>
+          <div>目前分流<strong id="mBranch">待偵測</strong></div>
+        </div>
+
+        <div class="slider-group">
+          <div class="slider-label">
+            <span>藍光濾鏡補償強度</span>
+            <span id="valStrength">100%</span>
+          </div>
+          <input type="range" id="rangeStrength" min="0" max="100" value="100" />
+        </div>
+
+        <div class="slider-group">
+          <div class="slider-label">
+            <span>白光判斷門檻 (B/R)</span>
+            <span id="valThreshold">1.15</span>
+          </div>
+          <input type="range" id="rangeThreshold" min="0.80" max="1.80" step="0.05" value="1.15" />
+        </div>
+
+        <div class="slider-group">
+          <div class="slider-label">
+            <span>高光保護滾降</span>
+            <span id="valHighlight">40%</span>
+          </div>
+          <input type="range" id="rangeHighlight" min="0" max="100" value="40" />
+        </div>
+      </div>
+
+      <!-- Tab 2: Pro Panel (Adobe Photoshop / Lightroom Standard) -->
+      <div class="tab-pane" id="tabPro">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span style="font-size:11px;color:var(--muted);">標準：Adobe Photoshop / Lightroom</span>
+          <button class="btn" id="btnResetPro" style="padding:4px 10px;font-size:11px;">全部歸零</button>
+        </div>
+
+        <div class="pro-section-title">光線 (LIGHT)</div>
+        <div class="slider-group">
+          <div class="slider-label"><span>曝光度 (Exposure)</span><span id="valExposure">0.00</span></div>
+          <input type="range" id="proExposure" min="-2.00" max="2.00" step="0.05" value="0" />
+        </div>
+        <div class="slider-group">
+          <div class="slider-label"><span>對比 (Contrast)</span><span id="valContrast">0</span></div>
+          <input type="range" id="proContrast" min="-100" max="100" value="0" />
+        </div>
+        <div class="slider-group">
+          <div class="slider-label"><span>亮部 (Highlights)</span><span id="valHighlights">0</span></div>
+          <input type="range" id="proHighlights" min="-100" max="100" value="0" />
+        </div>
+        <div class="slider-group">
+          <div class="slider-label"><span>陰影 (Shadows)</span><span id="valShadows">0</span></div>
+          <input type="range" id="proShadows" min="-100" max="100" value="0" />
+        </div>
+        <div class="slider-group">
+          <div class="slider-label"><span>白色 (Whites)</span><span id="valWhites">0</span></div>
+          <input type="range" id="proWhites" min="-100" max="100" value="0" />
+        </div>
+        <div class="slider-group">
+          <div class="slider-label"><span>黑色 (Blacks)</span><span id="valBlacks">0</span></div>
+          <input type="range" id="proBlacks" min="-100" max="100" value="0" />
+        </div>
+
+        <div class="pro-section-title">顏色 (COLOR)</div>
+        <div class="slider-group">
+          <div class="slider-label"><span>色溫 (Temperature)</span><span id="valTemp">0</span></div>
+          <input type="range" id="proTemp" min="-100" max="100" value="0" />
+        </div>
+        <div class="slider-group">
+          <div class="slider-label"><span>色調 (Tint)</span><span id="valTint">0</span></div>
+          <input type="range" id="proTint" min="-100" max="100" value="0" />
+        </div>
+        <div class="slider-group">
+          <div class="slider-label"><span>鮮豔度 (Vibrance)</span><span id="valVibrance">0</span></div>
+          <input type="range" id="proVibrance" min="-100" max="100" value="0" />
+        </div>
+        <div class="slider-group">
+          <div class="slider-label"><span>飽和度 (Saturation)</span><span id="valSaturation">0</span></div>
+          <input type="range" id="proSaturation" min="-100" max="100" value="0" />
+        </div>
+
+        <div class="pro-section-title">效果 (PRESENCE)</div>
+        <div class="slider-group">
+          <div class="slider-label"><span>清晰度 (Clarity)</span><span id="valClarity">0</span></div>
+          <input type="range" id="proClarity" min="-100" max="100" value="0" />
+        </div>
+        <div class="slider-group">
+          <div class="slider-label"><span>去朦朧 (Dehaze)</span><span id="valDehaze">0</span></div>
+          <input type="range" id="proDehaze" min="-100" max="100" value="0" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Single-row bottom controls -->
+    <div class="controls">
+      <!-- Camera Mode Bar: 匯入 | 自動濾鏡 | 景深 | 設定 -->
+      <div class="row-4" id="cameraControls">
+        <button class="btn" id="btnCamImport">匯入</button>
+        <button class="btn active" id="btnAutoFilter">自動濾鏡</button>
+        <button class="btn" id="btnDepth">景深</button>
+        <button class="btn" id="btnCamSettings">設定</button>
+      </div>
+
+      <!-- Edit Mode Bar: 匯入 | 儲存 | 原圖比較 | 設定 -->
+      <div class="row-4 hidden" id="editControls">
+        <button class="btn" id="btnEditImport">匯入</button>
+        <button class="btn primary" id="btnSave">儲存</button>
         <button class="btn" id="btnCompare">原圖比較</button>
-        <button class="btn" id="btnSave">儲存濾後圖</button>
-        <button class="btn" id="btnBack">返回相機</button>
+        <button class="btn" id="btnEditSettings">設定</button>
       </div>
     </div>
   </div>
 
   <script>
-    const VERSION = "v1.3.4";
+    const VERSION = "v1.3.5";
 
     const video = document.getElementById("video");
     const canvas = document.getElementById("canvas");
@@ -489,7 +680,14 @@
 
     const statusDot = document.getElementById("statusDot");
     const statusText = document.getElementById("statusText");
+    const btnBackTop = document.getElementById("btnBackTop");
     const toast = document.getElementById("toast");
+
+    const cameraControls = document.getElementById("cameraControls");
+    const editControls = document.getElementById("editControls");
+    const filterPopover = document.getElementById("filterPopover");
+    const popStatus = document.getElementById("popStatus");
+    const settingsDrawer = document.getElementById("settingsDrawer");
 
     const mBR = document.getElementById("mBR");
     const mHi = document.getElementById("mHi");
@@ -497,17 +695,20 @@
 
     const btnStartCamera = document.getElementById("btnStartCamera");
     const btnUploadEmpty = document.getElementById("btnUploadEmpty");
-    const btnImportBar = document.getElementById("btnImportBar");
     const btnShutter = document.getElementById("btnShutter");
-    const btnSettings = document.getElementById("btnSettings");
-    const btnCloseDrawer = document.getElementById("btnCloseDrawer");
-    const settingsDrawer = document.getElementById("settingsDrawer");
-    const btnAuto = document.getElementById("btnAuto");
-    const btnCompare = document.getElementById("btnCompare");
-    const btnSave = document.getElementById("btnSave");
-    const btnBack = document.getElementById("btnBack");
-    const btnDepth = document.getElementById("btnDepth");
     const zoomPill = document.getElementById("zoomPill");
+
+    const btnCamImport = document.getElementById("btnCamImport");
+    const btnAutoFilter = document.getElementById("btnAutoFilter");
+    const btnDepth = document.getElementById("btnDepth");
+    const btnCamSettings = document.getElementById("btnCamSettings");
+
+    const btnEditImport = document.getElementById("btnEditImport");
+    const btnSave = document.getElementById("btnSave");
+    const btnCompare = document.getElementById("btnCompare");
+    const btnEditSettings = document.getElementById("btnEditSettings");
+    const btnCloseDrawer = document.getElementById("btnCloseDrawer");
+    const btnResetPro = document.getElementById("btnResetPro");
 
     const rangeStrength = document.getElementById("rangeStrength");
     const rangeThreshold = document.getElementById("rangeThreshold");
@@ -517,22 +718,101 @@
     const valHighlight = document.getElementById("valHighlight");
 
     const modeButtons = document.querySelectorAll(".mode-pills button");
+    const tabButtons = document.querySelectorAll(".drawer-tabs button");
+    const tabPanes = document.querySelectorAll(".tab-pane");
 
     let sourceImage = null;
     let stream = null;
     let isCameraMode = false;
     let rafId = null;
 
+    const proDefaults = {
+      exposure: 0,
+      contrast: 0,
+      highlights: 0,
+      shadows: 0,
+      whites: 0,
+      blacks: 0,
+      temp: 0,
+      tint: 0,
+      vibrance: 0,
+      saturation: 0,
+      clarity: 0,
+      dehaze: 0
+    };
+
     let state = {
-      autoEnabled: true,
       compareOriginal: false,
       depthEnabled: false,
       mode: "auto", // auto | blue | white
       strength: 1.0,
       whiteThresholdBR: 1.15,
       highlightProtect: 0.4,
-      zoom: 1.0
+      zoom: 1.0,
+      pro: { ...proDefaults }
     };
+
+    // 供未來 AI 認證自動調整功能呼叫的標準接口
+    window.REEF_LAB_AI = {
+      version: VERSION,
+      getParams() {
+        return JSON.parse(JSON.stringify(state.pro));
+      },
+      setParams(partial) {
+        Object.keys(proDefaults).forEach(k => {
+          if (typeof partial[k] === "number") {
+            state.pro[k] = partial[k];
+          }
+        });
+        syncProUI();
+        renderFrame();
+      },
+      resetParams() {
+        state.pro = { ...proDefaults };
+        syncProUI();
+        renderFrame();
+      }
+    };
+
+    const proBindings = [
+      { key: "exposure", input: "proExposure", label: "valExposure", fixed: 2 },
+      { key: "contrast", input: "proContrast", label: "valContrast", fixed: 0 },
+      { key: "highlights", input: "proHighlights", label: "valHighlights", fixed: 0 },
+      { key: "shadows", input: "proShadows", label: "valShadows", fixed: 0 },
+      { key: "whites", input: "proWhites", label: "valWhites", fixed: 0 },
+      { key: "blacks", input: "proBlacks", label: "valBlacks", fixed: 0 },
+      { key: "temp", input: "proTemp", label: "valTemp", fixed: 0 },
+      { key: "tint", input: "proTint", label: "valTint", fixed: 0 },
+      { key: "vibrance", input: "proVibrance", label: "valVibrance", fixed: 0 },
+      { key: "saturation", input: "proSaturation", label: "valSaturation", fixed: 0 },
+      { key: "clarity", input: "proClarity", label: "valClarity", fixed: 0 },
+      { key: "dehaze", input: "proDehaze", label: "valDehaze", fixed: 0 }
+    ];
+
+    function syncProUI() {
+      proBindings.forEach(({ key, input, label, fixed }) => {
+        const el = document.getElementById(input);
+        const lb = document.getElementById(label);
+        el.value = state.pro[key];
+        lb.textContent = fixed > 0 ? Number(state.pro[key]).toFixed(fixed) : String(Math.round(state.pro[key]));
+      });
+    }
+
+    proBindings.forEach(({ key, input, label, fixed }) => {
+      const el = document.getElementById(input);
+      const lb = document.getElementById(label);
+      el.addEventListener("input", () => {
+        const val = Number(el.value);
+        state.pro[key] = val;
+        lb.textContent = fixed > 0 ? val.toFixed(fixed) : String(Math.round(val));
+        renderFrame();
+      });
+    });
+
+    btnResetPro.addEventListener("click", () => {
+      window.REEF_LAB_AI.resetParams();
+      showToast("Pro 參數已歸零");
+    });
 
     function showToast(msg) {
       toast.textContent = msg;
@@ -545,11 +825,14 @@
       return v < min ? min : v > max ? max : v;
     }
 
-    function updateShutterVisibility() {
-      if (isCameraMode && !sourceImage) {
-        btnShutter.classList.remove("hidden");
-      } else {
-        btnShutter.classList.add("hidden");
+    function syncModeUI() {
+      const isEdit = Boolean(sourceImage);
+      cameraControls.classList.toggle("hidden", isEdit);
+      editControls.classList.toggle("hidden", !isEdit);
+      btnBackTop.classList.toggle("hidden", !isEdit);
+      btnShutter.classList.toggle("hidden", isEdit || !isCameraMode);
+      if (isEdit) {
+        filterPopover.classList.remove("open");
       }
     }
 
@@ -589,7 +872,7 @@
         return { label: "藍光濾鏡", branch: "blue", blueWeight: 1.0 * state.strength, whiteWeight: 0.0 };
       }
       if (state.mode === "white") {
-        return { label: "白光微調", branch: "white", blueWeight: 0.0, whiteWeight: 0.65 * state.strength };
+        return { label: "白光強化", branch: "white", blueWeight: 0.0, whiteWeight: 0.75 * state.strength };
       }
 
       const th = state.whiteThresholdBR;
@@ -627,7 +910,7 @@
       };
     }
 
-    function applyFilterToImageData(imageData) {
+    function applyFilterAndPro(imageData) {
       const stats = analyzeSpectrum(imageData);
       const branch = computeBranchWeights(stats);
 
@@ -636,8 +919,8 @@
       mBranch.textContent = branch.label;
 
       statusDot.classList.remove("white-mode", "blue-mode");
-      if (!state.autoEnabled || state.compareOriginal) {
-        statusText.textContent = state.compareOriginal ? "原圖比較中" : "已關閉濾鏡";
+      if (state.compareOriginal) {
+        statusText.textContent = "原圖比較中";
         return imageData;
       }
 
@@ -655,7 +938,18 @@
       const blueBMult = 1 - 0.36 * bw;
 
       const whiteContrast = 1 + 0.08 * ww;
-      const whiteSatBoost = 1 + 0.12 * ww;
+      const whiteSatBoost = 1 + 0.14 * ww;
+
+      // Pro 參數 (Adobe Photoshop / Lightroom 標準近似)
+      const p = state.pro;
+      const hasPro = Object.values(p).some(v => v !== 0);
+      const expMult = Math.pow(2, p.exposure * 0.65);
+      const conFactor = 1 + (p.contrast + p.clarity * 0.35 + p.dehaze * 0.4) / 100;
+      const tempShift = p.temp * 0.42;
+      const tintShift = p.tint * 0.35;
+      const satFactorGlobal = 1 + p.saturation / 100;
+      const vibFactorGlobal = p.vibrance / 100;
+      const dehazeOffset = p.dehaze * -0.18;
 
       for (let i = 0; i < data.length; i += 4) {
         let r = data[i];
@@ -666,12 +960,9 @@
         const hiMask = luma > 180 ? 1 - ((luma - 180) / 75) * hiProt : 1;
 
         if (bw > 0) {
-          const effR = 1 + (blueRMult - 1) * hiMask;
-          const effG = 1 + (blueGMult - 1) * hiMask;
-          const effB = 1 + (blueBMult - 1) * hiMask;
-          r = r * effR;
-          g = g * effG;
-          b = b * effB;
+          r = r * (1 + (blueRMult - 1) * hiMask);
+          g = g * (1 + (blueGMult - 1) * hiMask);
+          b = b * (1 + (blueBMult - 1) * hiMask);
         }
 
         if (ww > 0) {
@@ -679,11 +970,55 @@
           g = (g - 128) * whiteContrast + 128;
           b = (b - 128) * whiteContrast + 128;
 
-          const newLuma = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-          const satFactor = 1 + (whiteSatBoost - 1) * hiMask;
-          r = newLuma + (r - newLuma) * satFactor;
-          g = newLuma + (g - newLuma) * satFactor;
-          b = newLuma + (b - newLuma) * satFactor;
+          const nl = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+          const sf = 1 + (whiteSatBoost - 1) * hiMask;
+          r = nl + (r - nl) * sf;
+          g = nl + (g - nl) * sf;
+          b = nl + (b - nl) * sf;
+        }
+
+        if (hasPro) {
+          // 曝光與去朦朧
+          r = r * expMult + dehazeOffset;
+          g = g * expMult + dehazeOffset;
+          b = b * expMult + dehazeOffset;
+
+          // 色溫 / 色調
+          r += tempShift + tintShift * 0.25;
+          g -= tintShift * 0.5;
+          b -= tempShift - tintShift * 0.25;
+
+          // 區域亮度 (亮部 / 陰影 / 白色 / 黑色)
+          const pl = clamp(0.2126 * r + 0.7152 * g + 0.0722 * b);
+          const n = pl / 255;
+          const hiW = Math.pow(n, 2);
+          const shW = Math.pow(1 - n, 2);
+          const whW = Math.pow(n, 4);
+          const blW = Math.pow(1 - n, 4);
+          const toneDelta =
+            p.highlights * 0.35 * hiW +
+            p.shadows * 0.35 * shW +
+            p.whites * 0.45 * whW +
+            p.blacks * 0.45 * blW;
+          r += toneDelta;
+          g += toneDelta;
+          b += toneDelta;
+
+          // 對比 / 清晰度
+          r = (r - 128) * conFactor + 128;
+          g = (g - 128) * conFactor + 128;
+          b = (b - 128) * conFactor + 128;
+
+          // 鮮豔度與飽和度
+          const fl = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+          const maxC = Math.max(r, g, b);
+          const minC = Math.min(r, g, b);
+          const curSat = (maxC - minC) / 255;
+          const vibBoost = vibFactorGlobal * (1 - curSat);
+          const totalSat = Math.max(0, satFactorGlobal + vibBoost);
+          r = fl + (r - fl) * totalSat;
+          g = fl + (g - fl) * totalSat;
+          b = fl + (b - fl) * totalSat;
         }
 
         data[i] = clamp(r);
@@ -720,7 +1055,7 @@
       ctx.drawImage(source, sx, sy, cropW, cropH, 0, 0, srcW, srcH);
 
       const imgData = ctx.getImageData(0, 0, srcW, srcH);
-      applyFilterToImageData(imgData);
+      applyFilterAndPro(imgData);
       ctx.putImageData(imgData, 0, 0);
 
       canvas.style.filter = state.depthEnabled ? "contrast(1.03)" : "none";
@@ -749,13 +1084,18 @@
         await video.play();
         sourceImage = null;
         isCameraMode = true;
-        emptyState.style.display = "none";
+        emptyState.classList.remove("show");
         canvas.classList.remove("hidden");
-        updateShutterVisibility();
+        syncModeUI();
         startCameraLoop();
-        showToast("已開啟相機");
       } catch (err) {
-        showToast("無法存取相機，可改用匯入照片");
+        isCameraMode = false;
+        if (!sourceImage) {
+          emptyState.classList.add("show");
+          canvas.classList.add("hidden");
+        }
+        syncModeUI();
+        showToast("無法存取相機，可點選匯入照片");
       }
     }
 
@@ -778,17 +1118,21 @@
       img.onload = () => {
         sourceImage = img;
         isCameraMode = false;
+        state.compareOriginal = false;
+        btnCompare.classList.remove("active");
         cancelAnimationFrame(rafId);
-        updateShutterVisibility();
+        syncModeUI();
         renderFrame();
         showToast("已拍下照片");
       };
       img.src = off.toDataURL("image/png");
     }
 
+    // Event bindings
     btnStartCamera.addEventListener("click", startCamera);
     btnUploadEmpty.addEventListener("click", () => fileInput.click());
-    btnImportBar.addEventListener("click", () => fileInput.click());
+    btnCamImport.addEventListener("click", () => fileInput.click());
+    btnEditImport.addEventListener("click", () => fileInput.click());
     btnShutter.addEventListener("click", capturePhoto);
 
     fileInput.addEventListener("change", (e) => {
@@ -799,10 +1143,12 @@
       img.onload = () => {
         sourceImage = img;
         isCameraMode = false;
+        state.compareOriginal = false;
+        btnCompare.classList.remove("active");
         cancelAnimationFrame(rafId);
-        emptyState.style.display = "none";
+        emptyState.classList.remove("show");
         canvas.classList.remove("hidden");
-        updateShutterVisibility();
+        syncModeUI();
         renderFrame();
         showToast("照片已載入");
       };
@@ -810,16 +1156,9 @@
       e.target.value = "";
     });
 
-    btnAuto.addEventListener("click", () => {
-      state.autoEnabled = !state.autoEnabled;
-      btnAuto.classList.toggle("active", state.autoEnabled);
-      renderFrame();
-    });
-
-    btnCompare.addEventListener("click", () => {
-      state.compareOriginal = !state.compareOriginal;
-      btnCompare.classList.toggle("active", state.compareOriginal);
-      renderFrame();
+    btnAutoFilter.addEventListener("click", () => {
+      settingsDrawer.classList.remove("open");
+      filterPopover.classList.toggle("open");
     });
 
     btnDepth.addEventListener("click", () => {
@@ -829,27 +1168,32 @@
       showToast(state.depthEnabled ? "景深增強：開" : "景深增強：關");
     });
 
-    btnSettings.addEventListener("click", () => {
+    function toggleSettingsDrawer() {
+      filterPopover.classList.remove("open");
       settingsDrawer.classList.toggle("open");
+    }
+
+    btnCamSettings.addEventListener("click", toggleSettingsDrawer);
+    btnEditSettings.addEventListener("click", toggleSettingsDrawer);
+    btnCloseDrawer.addEventListener("click", () => settingsDrawer.classList.remove("open"));
+
+    btnCompare.addEventListener("click", () => {
+      state.compareOriginal = !state.compareOriginal;
+      btnCompare.classList.toggle("active", state.compareOriginal);
+      renderFrame();
     });
 
-    btnCloseDrawer.addEventListener("click", () => {
+    btnBackTop.addEventListener("click", () => {
+      sourceImage = null;
+      state.compareOriginal = false;
+      btnCompare.classList.remove("active");
       settingsDrawer.classList.remove("open");
-    });
-
-    btnBack.addEventListener("click", () => {
-      if (sourceImage) {
-        sourceImage = null;
-        if (stream) {
-          isCameraMode = true;
-          updateShutterVisibility();
-          startCameraLoop();
-          showToast("已返回即時相機");
-        } else {
-          emptyState.style.display = "flex";
-          canvas.classList.add("hidden");
-          updateShutterVisibility();
-        }
+      if (stream) {
+        isCameraMode = true;
+        emptyState.classList.remove("show");
+        canvas.classList.remove("hidden");
+        syncModeUI();
+        startCameraLoop();
       } else {
         startCamera();
       }
@@ -880,7 +1224,20 @@
         modeButtons.forEach(b => b.classList.remove("active"));
         btn.classList.add("active");
         state.mode = btn.dataset.mode;
+        const map = { auto: "自動分流", blue: "藍光濾鏡", white: "白光強化" };
+        popStatus.textContent = "目前：" + map[state.mode];
+        filterPopover.classList.remove("open");
         renderFrame();
+        showToast("已切換：" + map[state.mode]);
+      });
+    });
+
+    tabButtons.forEach(btn => {
+      btn.addEventListener("click", () => {
+        tabButtons.forEach(b => b.classList.remove("active"));
+        tabPanes.forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(btn.dataset.tab).classList.add("active");
       });
     });
 
@@ -900,6 +1257,12 @@
       state.highlightProtect = Number(rangeHighlight.value) / 100;
       valHighlight.textContent = `${rangeHighlight.value}%`;
       renderFrame();
+    });
+
+    // 打開介面直接預設進入拍照模式並詢問相機權限
+    window.addEventListener("DOMContentLoaded", () => {
+      syncModeUI();
+      startCamera();
     });
   </script>
 </body>
