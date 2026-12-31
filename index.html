@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
   <meta name="theme-color" content="#091114">
-  <meta name="app-version" content="1.2.11">
+  <meta name="app-version" content="1.3.0">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="manifest" href="./manifest.json">
@@ -883,7 +883,7 @@
         <p class="eyebrow">reef / light lab</p>
         <h1>珊瑚缸<br>藍光濾鏡相機</h1>
       </div>
-      <div class="status-pill" id="statusPill"><span class="status-dot"></span><span id="statusText">準備中</span><span class="version-label">v1.2.15</span></div>
+      <div class="status-pill" id="statusPill"><span class="status-dot"></span><span id="statusText">準備中</span><span class="version-label">v1.3.0</span></div>
     </header>
 
     <div class="hint" id="holdHint" aria-hidden="true">
@@ -1146,7 +1146,7 @@
         {key:'detail',label:'銳利化／微對比',min:0,max:100,unit:'%'}
       ];
       const proDefaults = Object.freeze(Object.fromEntries(proDefinitions.map((item) => [item.key,0])));
-      const EYE_MATCH_PRO = Object.freeze({dehaze:8,blackPoint:-12,contrast:15,midtone:0,highlights:-62,whites:-35,shadows:35,exposure:0,warmth:8,temp:4,tint:-2,vibrance:20,masterSaturation:-5,redSaturation:15,redHueOffset:5,redLuminance:5,orangeSaturation:45,orangeHueOffset:3,orangeLuminance:21,yellowSaturation:48,yellowHueOffset:-3,yellowLuminance:21,greenSaturation:42,greenHueOffset:5,greenLuminance:15,cyanSaturation:-18,cyanHueOffset:-15,cyanLuminance:-12,blueSaturation:-18,blueHueOffset:5,blueLuminance:-15,magentaSuppress:12,splitShadow:10,splitHighlight:14,detail:24});
+      const EYE_MATCH_PRO = Object.freeze({dehaze:8,blackPoint:-12,contrast:15,midtone:0,highlights:-62,whites:-35,shadows:35,exposure:0,warmth:8,temp:4,tint:-2,vibrance:20,masterSaturation:-5,redSaturation:15,redHueOffset:5,redLuminance:5,orangeSaturation:52,orangeHueOffset:3,orangeLuminance:24,yellowSaturation:58,yellowHueOffset:-3,yellowLuminance:26,greenSaturation:42,greenHueOffset:5,greenLuminance:15,cyanSaturation:-18,cyanHueOffset:-15,cyanLuminance:-12,blueSaturation:-18,blueHueOffset:5,blueLuminance:-15,magentaSuppress:12,splitShadow:10,splitHighlight:14,detail:24});
       let proState = {...EYE_MATCH_PRO};
       function formatProValue(definition,value) {
         const numeric=Number(value), sign=numeric>0?'+':'';
@@ -1232,15 +1232,15 @@
       let guidedTunePending = false;
       let depthEnabled = false;
       let focusPoint = [0.5, 0.5];
-      const APP_VERSION = 'v1.2.15';
+      const APP_VERSION = 'v1.3.0';
       const ORANGE_SCALE_VERSION = 2;
       const REF_ORANGE_STRENGTH = Math.pow(0.5, 0.92) * 0.64;
       const orangeScaleRatio = (value) => 0.5 + clampNumber(value, 0, 100) / 100;
       const legacyOrangeToCurrent = (value) => clampNumber(Math.round((Math.pow(clampNumber(value, 0, 100) / 50, 0.92) - 0.5) * 100), 0, 100);
       let orangeScaleMigrationNotice = false;
-      const defaults = { orange: 50, red: 0, green: 0, darken: 12, highlight: 29, deglare: 12, depth: 0, exposure: 0 };
+      const defaults = { orange: 58, red: 12, green: 0, darken: 12, highlight: 26, deglare: 12, depth: 0, exposure: 0 };
       const presets = {
-        natural: { orange: 50, red: 0, green: 0, darken: 12, highlight: 29, deglare: 12 },
+        natural: { orange: 58, red: 12, green: 0, darken: 12, highlight: 26, deglare: 12 },
         fluorescent: { orange: 76, red: 135, green: 145, darken: 18, highlight: 30, deglare: 16 },
         sps: { orange: 55, red: 18, green: 5, darken: 26, highlight: 72, deglare: 42 }
       };
@@ -1474,7 +1474,7 @@
       }
       function cloneAutoOffsets(value) { return {filter:{...(value?.filter||{})},pro:{...(value?.pro||{})},ev:Number(value?.ev)||0}; }
       function clearAutoControlledOverrides(includeReef=true,includeLowLight=true) {
-        if(includeReef) { delete manualOverrides.filter.orange; delete manualOverrides.pro.temp; delete manualOverrides.pro.tint; delete manualOverrides.pro.warmth; }
+        if(includeReef) { delete manualOverrides.filter.orange; delete manualOverrides.filter.red; delete manualOverrides.filter.highlight; delete manualOverrides.pro.temp; delete manualOverrides.pro.tint; delete manualOverrides.pro.warmth; }
         if(includeLowLight) {
           delete manualOverrides.ev;
           ['midtone','highlights','whites','blackPoint','orangeLuminance','yellowLuminance','greenLuminance','orangeSaturation','yellowSaturation','greenSaturation'].forEach(key=>delete manualOverrides.pro[key]);
@@ -1508,10 +1508,15 @@
           else if(autoReefMode==='natural' && !(br>1.28 || (gr>1.12&&br>1.04))) proposed='natural';
           if(autoReefMode==='unknown' && (!majority||majority[1]<3)) proposed=br>1.55&&gr<1.48?'pureBlue':((br>1.10&&gr>1.02)?'fullSpectrumBlue':'natural');
           targetMode=proposed;
-          const orange=targetMode==='pureBlue'?50:(targetMode==='fullSpectrumBlue'?25:6);
-          const baseOrange=Number(basePreset.filter?.orange??50);
+          const orange=targetMode==='pureBlue'?58:(targetMode==='fullSpectrumBlue'?36:10);
+          const redFloor=targetMode==='pureBlue'?12:(targetMode==='fullSpectrumBlue'?6:0);
+          const hlTarget=targetMode==='pureBlue'?26:(targetMode==='fullSpectrumBlue'?34:30);
+          const baseOrange=Number(basePreset.filter?.orange??defaults.orange);
+          const baseRed=Number(basePreset.filter?.red??defaults.red);
+          const baseHl=Number(basePreset.filter?.highlight??defaults.highlight);
           target.filter.orange=autoReefEnabled?orange-baseOrange:0;
-          target.filter.highlight=autoReefEnabled&&targetMode==='fullSpectrumBlue'?37-Number(basePreset.filter?.highlight??defaults.highlight):0;
+          target.filter.red=autoReefEnabled?redFloor-baseRed:0;
+          target.filter.highlight=autoReefEnabled?hlTarget-baseHl:0;
           awbMode=targetMode==='natural'?'natural':'eye-match'; awbModeSelect.value=awbMode;
         }
         if(lowLightEnabled) {
@@ -1722,7 +1727,8 @@
             sampleContext.drawImage(video,0,0,sampleCanvas.width,sampleCanvas.height);
             const pixels=sampleContext.getImageData(0,0,sampleCanvas.width,sampleCanvas.height).data;
             let rSum=0,gSum=0,bSum=0,lumaSum=0,black=0,clipped=0,blueCount=0,cyanCount=0,purpleCount=0,n=0,allN=0;
-            for(let y=4;y<sampleCanvas.height-4;y++) for(let x=4;x<sampleCanvas.width-4;x++) {
+            const yStart=Math.floor(sampleCanvas.height*0.25), yEnd=Math.ceil(sampleCanvas.height*0.75), xStart=Math.floor(sampleCanvas.width*0.25), xEnd=Math.ceil(sampleCanvas.width*0.75);
+            for(let y=yStart;y<yEnd;y++) for(let x=xStart;x<xEnd;x++) {
               const i=(y*sampleCanvas.width+x)*4;
               const r=pixels[i]/255,g=pixels[i+1]/255,b=pixels[i+2]/255;
               const luma=0.2126*r+0.7152*g+0.0722*b, hi=Math.max(r,g,b);
