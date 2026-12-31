@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
   <meta name="theme-color" content="#091114">
-  <meta name="app-version" content="1.3.1">
+  <meta name="app-version" content="1.3.2">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="manifest" href="./manifest.json">
@@ -859,6 +859,20 @@
     @media (max-height:440px) and (orientation:landscape) {
       .left-camera-controls .tools-toggle,.left-camera-controls .quick-depth-button,.right-camera-controls .mode-switch-button,.right-camera-controls .tune-button { min-height:36px; }
     }
+  
+    /* v1.3.2: import recoverability guard modal */
+    .guard-backdrop { position:absolute; z-index:35; inset:0; display:none; align-items:center; justify-content:center; padding:20px; background:rgba(3,9,11,.80); backdrop-filter:blur(12px); }
+    .guard-backdrop.is-open { display:flex; }
+    .guard-card { width:min(100%,400px); max-height:86dvh; overflow:auto; padding:20px 18px 16px; border:1px solid rgba(255,128,110,.38); border-radius:20px; background:rgba(9,19,22,.97); box-shadow:0 24px 80px rgba(0,0,0,.55); }
+    .guard-kicker { margin:0 0 6px; color:var(--coral); font-size:9px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; }
+    .guard-title { margin:0 0 8px; font-size:18px; line-height:1.2; }
+    .guard-section { margin:10px 0 4px; color:var(--mint); font-size:11px; font-weight:700; }
+    .guard-list { margin:0 0 10px; padding-left:18px; color:rgba(242,243,238,.84); font-size:12px; line-height:1.55; }
+    .guard-note { margin:0 0 14px; color:var(--muted); font-size:11px; line-height:1.5; }
+    .guard-actions { display:grid; gap:8px; }
+    .guard-actions button { min-height:38px; padding:0 12px; border:1px solid rgba(216,245,220,.2); border-radius:10px; background:rgba(216,245,220,.07); color:var(--mint); font:inherit; font-size:11px; font-weight:750; cursor:pointer; }
+    .guard-actions .primary-action { border-color:transparent; background:var(--coral); color:#1c1314; }
+
   </style>
 </head>
 <body>
@@ -883,7 +897,7 @@
         <p class="eyebrow">reef / light lab</p>
         <h1>珊瑚缸<br>藍光濾鏡相機</h1>
       </div>
-      <div class="status-pill" id="statusPill"><span class="status-dot"></span><span id="statusText">準備中</span><span class="version-label">v1.3.1</span></div>
+      <div class="status-pill" id="statusPill"><span class="status-dot"></span><span id="statusText">準備中</span><span class="version-label">v1.3.2</span></div>
     </header>
 
     <div class="hint" id="holdHint" aria-hidden="true">
@@ -1005,6 +1019,22 @@
     <div class="recording-result-backdrop" id="recordingResultBackdrop" aria-hidden="true"><section class="recording-result-card" role="dialog" aria-modal="true" aria-labelledby="recordingResultTitle"><h2 id="recordingResultTitle">錄影完成</h2><video id="recordingResultVideo" controls playsinline></video><div class="recording-result-actions"><a id="downloadRecordingLink" href="#" download>下載／儲存影片</a><button id="closeRecordingResult" type="button">返回相機</button></div></section></div>
     <aside class="first-use-tip" id="firstUseTip" aria-live="polite"><button class="install-tip-dismiss" id="dismissFirstUseTip" type="button" aria-label="關閉提示">知道了</button><p>首次使用：請允許相機存取。iPhone 可在 Safari「分享」選單選「加入主畫面」；Android Chrome 可選「安裝應用程式」，下次即可全螢幕開啟。</p></aside>
     <div class="guide-backdrop" id="guideModal" aria-hidden="true"><section class="guide-card" role="dialog" aria-modal="true" aria-labelledby="guideTitle"><p class="guide-kicker">REEF CAMERA · SMART SETUP</p><h2 class="guide-title" id="guideTitle">先拍一張標準藍光濾鏡</h2><p class="guide-copy" id="guideCopy">請將魚缸納入畫面，先拍一張標準自然（藍光）濾鏡照片。相機會依照片的 RGB 色彩與明暗分布計算建議值，之後你可再微調並儲存成自己的預設。</p><div class="guide-actions"><button class="primary-action" id="startGuideButton" type="button">開始標準試拍</button><button id="guideTuneButton" type="button" hidden>前往微調</button><button class="primary-action" id="guideSaveButton" type="button" hidden>儲存為我的預設</button><button id="guideDismissButton" type="button">稍後再說</button></div></section></div>
+        <div class="guard-backdrop" id="recoverabilityModal" aria-hidden="true">
+      <section class="guard-card" role="dialog" aria-modal="true" aria-labelledby="guardModalTitle">
+        <p class="guard-kicker">IMPORT GUARD · UNRECOVERABLE PHOTO</p>
+        <h2 class="guard-title" id="guardModalTitle">這張照片目前不建議硬修</h2>
+        <div class="guard-section">無法／不建議調整的原因</div>
+        <ul class="guard-list" id="guardReasonsList"></ul>
+        <div class="guard-section">需要你補充的資訊</div>
+        <ul class="guard-list" id="guardMissingList"></ul>
+        <p class="guard-note">建議改用本機濾鏡相機重新拍攝並保留原圖；若只是想留存紀錄，先裁掉浮水印再重試。</p>
+        <div class="guard-actions">
+          <button class="primary-action" id="guardReturnCamera" type="button">返回濾鏡相機拍攝</button>
+          <button id="guardCropRetry" type="button">裁切浮水印／邊框後重試</button>
+          <button id="guardForceManual" type="button">仍要強制手動修（不保證還原）</button>
+        </div>
+      </section>
+    </div>
     <div class="capture-toast" id="captureToast" role="status">照片已儲存</div>
     <div class="flash" id="flash" aria-hidden="true"></div>
   </main>
@@ -1236,7 +1266,7 @@
       let guidedTunePending = false;
       let depthEnabled = false;
       let focusPoint = [0.5, 0.5];
-      const APP_VERSION = 'v1.3.1';
+      const APP_VERSION = 'v1.3.2';
       const ORANGE_SCALE_VERSION = 2;
       const REF_ORANGE_STRENGTH = Math.pow(0.5, 0.92) * 0.64;
       const orangeScaleRatio = (value) => 0.5 + clampNumber(value, 0, 100) / 100;
@@ -2737,89 +2767,296 @@
       }
 
 
-      function autoAdjustImportedPhotoToEyeMatch(sourceCanvas) {
-        if (!sourceCanvas) return;
+      const recoverabilityModal = document.getElementById('recoverabilityModal');
+      const guardReasonsList = document.getElementById('guardReasonsList');
+      const guardMissingList = document.getElementById('guardMissingList');
+      const guardReturnCamera = document.getElementById('guardReturnCamera');
+      const guardCropRetry = document.getElementById('guardCropRetry');
+      const guardForceManual = document.getElementById('guardForceManual');
+      let pendingGuardPhoto = null;
+
+      function classifyReefSpectrum(sourceCanvas) {
         const sample = document.createElement('canvas');
-        sample.width = 96;
-        sample.height = 64;
+        sample.width = 120;
+        sample.height = 84;
         const ctx = sample.getContext('2d', { willReadFrequently: true });
-        ctx.drawImage(sourceCanvas, 0, 0, sample.width, sample.height);
+        const usableH = Math.max(1, Math.floor(sourceCanvas.height * 0.86));
+        const startY = Math.floor(sourceCanvas.height * 0.04);
+        ctx.drawImage(sourceCanvas, 0, startY, sourceCanvas.width, Math.max(1, usableH - startY), 0, 0, sample.width, sample.height);
         const data = ctx.getImageData(0, 0, sample.width, sample.height).data;
-        let rSum = 0, gSum = 0, bSum = 0, lumaSum = 0, greenDominant = 0, magentaDominant = 0, count = 0;
+
+        let rSum = 0, gSum = 0, bSum = 0, lumaSum = 0;
+        let blueDominant = 0, greenGlow = 0, magentaCast = 0, count = 0;
+
         for (let i = 0; i < data.length; i += 4) {
           const r = data[i] / 255, g = data[i + 1] / 255, b = data[i + 2] / 255;
           const luma = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-          if (luma < 0.04) continue;
+          const hi = Math.max(r, g, b), lo = Math.min(r, g, b);
+          if (luma < 0.035 || hi > 0.97) continue;
+
           rSum += r; gSum += g; bSum += b; lumaSum += luma; count++;
-          if (g > r * 1.28 && g > b * 1.18) greenDominant++;
-          if (r > g * 1.18 && b > g * 1.12) magentaDominant++;
+          if (b > r * 1.35 && b > g * 1.05) blueDominant++;
+          if (g > r * 1.25 && g > b * 1.08 && luma > 0.16) greenGlow++;
+          if (r > g * 1.22 && b > g * 1.08 && (hi - lo) > 0.18) magentaCast++;
         }
         sample.width = 1; sample.height = 1;
-        if (count < 20) return;
+        if (count < 24) return { mode: 'mixed', rAvg: 0.3, gAvg: 0.3, bAvg: 0.3, lumaAvg: 0.25, blueRatio: 0, greenRatio: 0, magentaRatio: 0 };
 
         const rAvg = rSum / count, gAvg = gSum / count, bAvg = bSum / count, lumaAvg = lumaSum / count;
-        const greenRatio = greenDominant / count;
-        const magentaRatio = magentaDominant / count;
-        const blueExcess = Math.max(0, bAvg - Math.max(rAvg, gAvg * 0.92));
+        const blueRatio = blueDominant / count;
+        const greenRatio = greenGlow / count;
+        const magentaRatio = magentaCast / count;
 
-        const targetLuma = 0.28;
-        const evDelta = clampNumber(Math.round(Math.log2(targetLuma / Math.max(lumaAvg, 0.05)) * 42), -20, 45);
+        let mode = 'mixed';
+        if (blueRatio > 0.38 && rAvg < bAvg * 0.68) mode = 'blue';
+        else if (blueRatio < 0.12 && Math.abs(rAvg - bAvg) < 0.12 && lumaAvg > 0.22) mode = 'white';
 
-        const rGain = clampNumber(targetLuma / Math.max(rAvg, 0.04), 0.75, 1.55);
-        const gGain = clampNumber(targetLuma / Math.max(gAvg, 0.04), 0.65, 1.25);
-        const bGain = clampNumber(targetLuma / Math.max(bAvg, 0.04), 0.60, 1.35);
-        const geo = Math.cbrt(rGain * gGain * bGain);
-        whiteBalance = [
-          clampNumber(rGain / geo, 0.68, 1.52),
-          clampNumber(gGain / geo, 0.68, 1.35),
-          clampNumber(bGain / geo, 0.65, 1.45)
-        ];
+        return { mode, rAvg, gAvg, bAvg, lumaAvg, blueRatio, greenRatio, magentaRatio };
+      }
 
-        awbTemp = clampNumber(Math.round(blueExcess * 150 + (bAvg - rAvg) * 45), -15, 48);
-        awbTint = clampNumber(Math.round((magentaRatio - greenRatio) * 38), -12, 16);
-        awbLocked = true;
-        awbSource = 'Auto Eye-Match';
+      function assessPhotoRecoverability(sourceCanvas) {
+        const reasons = [];
+        const missingInfo = [];
 
-        manualOverrides.filter = {
-          orange: clampNumber(Math.round(58 + blueExcess * 55), 40, 82),
-          red: clampNumber(Math.round(14 + magentaRatio * 35), -10, 40),
-          green: clampNumber(Math.round(-25 - greenRatio * 55), -65, 5),
-          darken: 8,
-          highlight: clampNumber(Math.round(32 + Math.max(0, lumaAvg - 0.35) * 80), 20, 58),
-          deglare: 14
-        };
+        if (!sourceCanvas || sourceCanvas.width < 200 || sourceCanvas.height < 200) {
+          return {
+            recoverable: false,
+            severity: 'hard',
+            reasons: ['影像解析度過低或來源畫布無效，無法建立穩定的色彩錨點。'],
+            missingInfo: ['請提供原始解析度照片，或直接改用濾鏡相機拍攝。'],
+            recommendCamera: true
+          };
+        }
 
-        manualOverrides.pro = {
-          ...EYE_MATCH_PRO,
-          dehaze: 10,
-          blackPoint: -6,
-          contrast: 10,
-          midtone: clampNumber(Math.round((0.24 - lumaAvg) * 65), -12, 24),
-          highlights: -42,
-          whites: -18,
-          shadows: clampNumber(Math.round((0.22 - lumaAvg) * 140), 10, 48),
-          warmth: clampNumber(Math.round(blueExcess * 60), 0, 26),
-          temp: clampNumber(Math.round((bAvg - rAvg) * 40), -10, 24),
-          tint: clampNumber(Math.round((greenRatio - magentaRatio) * -28), -10, 12),
-          vibrance: -8,
-          masterSaturation: clampNumber(Math.round(-10 - greenRatio * 28), -32, 8),
-          greenSaturation: clampNumber(Math.round(-48 - greenRatio * 55), -90, -15),
-          greenHueOffset: -6,
-          greenLuminance: clampNumber(Math.round(-24 - greenRatio * 28), -45, -5),
-          cyanSaturation: -24,
-          blueSaturation: -22,
-          magentaSuppress: clampNumber(Math.round(22 + magentaRatio * 45), 12, 65)
-        };
+        const sample = document.createElement('canvas');
+        sample.width = 128;
+        sample.height = 96;
+        const ctx = sample.getContext('2d', { willReadFrequently: true });
+        const cropTop = Math.floor(sourceCanvas.height * 0.05);
+        const cropHeight = Math.max(1, Math.floor(sourceCanvas.height * 0.78));
+        ctx.drawImage(sourceCanvas, 0, cropTop, sourceCanvas.width, cropHeight, 0, 0, sample.width, sample.height);
+        const data = ctx.getImageData(0, 0, sample.width, sample.height).data;
+
+        let total = 0, redZero = 0, clipped = 0, blueHeavy = 0, greenBlow = 0, magentaHeavy = 0;
+        for (let i = 0; i < data.length; i += 4) {
+          const r = data[i] / 255, g = data[i + 1] / 255, b = data[i + 2] / 255;
+          const hi = Math.max(r, g, b);
+          const luma = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+          total++;
+          if (r < 0.03 && b > 0.22) redZero++;
+          if (luma < 0.02 || hi > 0.99) clipped++;
+          if (b > r * 1.6 && b > g * 1.15) blueHeavy++;
+          if (g > r * 1.45 && g > b * 1.2 && luma > 0.25) greenBlow++;
+          if (r > g * 1.4 && b > g * 1.2 && luma > 0.14) magentaHeavy++;
+        }
+
+        const redLossRatio = redZero / total;
+        const clipRatio = clipped / total;
+        const blueRatio = blueHeavy / total;
+        const greenRatio = greenBlow / total;
+        const magentaRatio = magentaHeavy / total;
+
+        const aspect = sourceCanvas.height / Math.max(1, sourceCanvas.width);
+        const looksLikeScreenshot = aspect > 1.95 && (sourceCanvas.width === 1179 || sourceCanvas.width === 1290 || sourceCanvas.width === 1170 || clipRatio > 0.32);
+
+        if (looksLikeScreenshot) {
+          reasons.push('偵測到疑似螢幕截圖或含 UI／浮水印邊框，會干擾自動曝光與白平衡取樣。');
+          missingInfo.push('請提供未截圖的原始照片，或先裁掉上下按鈕列與浮水印再匯入。');
+        }
+        if (redLossRatio > 0.55 && blueRatio > 0.45) {
+          reasons.push('紅通道接近流失且為重度藍光濾鏡壓縮舊檔，缺少足夠的暖色光譜可還原。');
+          missingInfo.push('請補充現場燈光比例（例如藍光/白光比例）或肉眼參考色；若仍偏灰紫，建議改用相機直拍。');
+        }
+        if (greenRatio > 0.28 && magentaRatio > 0.18) {
+          reasons.push('螢光綠溢出與洋紅/紫底砂同時過高，全域調色容易把魚身與珊瑚一起打壞。');
+          missingInfo.push('請標註或提供魚身、底砂的實際參考色，或改用現場直拍。');
+        }
+
+        const hardBlock = (redLossRatio > 0.72 && blueRatio > 0.55) || (looksLikeScreenshot && greenRatio > 0.22);
+        if (hardBlock || reasons.length >= 2) {
+          return {
+            recoverable: false,
+            severity: hardBlock ? 'hard' : 'warn',
+            reasons,
+            missingInfo: Array.from(new Set(missingInfo)),
+            recommendCamera: true
+          };
+        }
+        return { recoverable: true, severity: 'ok', reasons: [], missingInfo: [], recommendCamera: false };
+      }
+
+      function applyStage1EyeMatch80(sourceCanvas, metrics) {
+        const { mode, rAvg, gAvg, bAvg, lumaAvg, blueRatio, greenRatio, magentaRatio } = metrics;
+        const targetLuma = mode === 'blue' ? 0.25 : (mode === 'white' ? 0.30 : 0.27);
+        const evDelta = clampNumber(Math.round(Math.log2(targetLuma / Math.max(lumaAvg, 0.04)) * 34), -18, 36);
+
+        if (mode === 'white') {
+          whiteBalance = [1.02, 1.0, 0.98];
+          awbTemp = 4;
+          awbTint = 0;
+          manualOverrides.filter = { orange: 24, red: 6, green: -6, darken: 6, highlight: 36, deglare: 12 };
+          manualOverrides.pro = {
+            ...EYE_MATCH_PRO,
+            dehaze: 8, blackPoint: -6, contrast: 10, midtone: 2, highlights: -28, whites: -14, shadows: 14,
+            warmth: 6, temp: 4, tint: 0, vibrance: 6, masterSaturation: -6,
+            orangeSaturation: 28, orangeHueOffset: 1, orangeLuminance: 10,
+            yellowSaturation: 22, yellowHueOffset: 0, yellowLuminance: 8,
+            greenSaturation: -14, greenHueOffset: -2, greenLuminance: -6,
+            cyanSaturation: -12, blueSaturation: -10, magentaSuppress: 12, splitShadow: 0, splitHighlight: 6, detail: 18
+          };
+        } else {
+          const isBlue = mode === 'blue';
+          const rComp = clampNumber(1.0 + Math.max(0, (bAvg - rAvg) * 0.78), 0.95, 1.28);
+          const gComp = clampNumber(1.0 - greenRatio * 0.32 - Math.max(0, (gAvg - rAvg) * 0.22), 0.78, 1.02);
+          const bComp = clampNumber(1.0 - blueRatio * 0.30, 0.74, 1.04);
+          const geo = Math.cbrt(rComp * gComp * bComp);
+          whiteBalance = [clampNumber(rComp / geo, 0.78, 1.32), clampNumber(gComp / geo, 0.74, 1.18), clampNumber(bComp / geo, 0.72, 1.20)];
+
+          awbTemp = clampNumber(Math.round((isBlue ? 30 : 14) + blueRatio * 24), -6, 42);
+          awbTint = clampNumber(Math.round(greenRatio * 14 - magentaRatio * 20), -4, 10);
+          manualOverrides.filter = {
+            orange: isBlue ? 74 : 52,
+            red: clampNumber(Math.round((isBlue ? 14 : 8) + magentaRatio * 16), -4, 24),
+            green: isBlue ? clampNumber(Math.round(-36 - greenRatio * 36), -58, -24) : -14,
+            darken: isBlue ? 10 : 8,
+            highlight: 36,
+            deglare: 16
+          };
+          manualOverrides.pro = {
+            ...EYE_MATCH_PRO,
+            dehaze: isBlue ? 18 : 11,
+            blackPoint: isBlue ? -14 : -8,
+            contrast: isBlue ? 18 : 12,
+            midtone: isBlue ? 8 : 3,
+            highlights: -34, whites: -20, shadows: isBlue ? 28 : 18,
+            warmth: isBlue ? 18 : 9, temp: isBlue ? 28 : 12, tint: isBlue ? 5 : 2,
+            vibrance: -6, masterSaturation: isBlue ? -10 : -4,
+            redSaturation: 16, redHueOffset: 3, redLuminance: 7,
+            orangeSaturation: isBlue ? 64 : 42, orangeHueOffset: 3, orangeLuminance: isBlue ? 28 : 16,
+            yellowSaturation: isBlue ? 48 : 30, yellowHueOffset: -2, yellowLuminance: isBlue ? 22 : 12,
+            greenSaturation: isBlue ? clampNumber(Math.round(-68 - greenRatio * 45), -88, -56) : -28,
+            greenHueOffset: -5, greenLuminance: isBlue ? -28 : -12,
+            cyanSaturation: isBlue ? -48 : -22, cyanHueOffset: -6, cyanLuminance: -20,
+            blueSaturation: isBlue ? -44 : -18, blueHueOffset: 4, blueLuminance: -18,
+            magentaSuppress: isBlue ? clampNumber(Math.round(38 + magentaRatio * 45), 34, 60) : 18,
+            splitShadow: 0, splitHighlight: isBlue ? 16 : 8, detail: 22
+          };
+        }
+
         manualOverrides.ev = evDelta;
-
+        awbLocked = true;
+        awbSource = 'Stage1 Eye-Match 80%';
         const params = refreshRenderParams(true);
         updateAwbReadout();
         if (shaderProgram) updateShaderUniforms(params);
+        return params;
+      }
+
+      async function refineImportedPhotoWithAI(sourceCanvas, aiDeltaProvider) {
+        const metrics = classifyReefSpectrum(sourceCanvas);
+        const baseParams = applyStage1EyeMatch80(sourceCanvas, metrics);
+        if (typeof aiDeltaProvider !== 'function') return baseParams;
+        try {
+          const delta = await aiDeltaProvider({ metrics, currentParams: baseParams });
+          if (!delta || typeof delta !== 'object') return baseParams;
+          manualOverrides.pro = {
+            ...manualOverrides.pro,
+            tint: clampNumber(Number(delta.tint ?? manualOverrides.pro.tint), -4, 10),
+            magentaSuppress: clampNumber(Number(delta.magentaSuppress ?? manualOverrides.pro.magentaSuppress), 10, 68),
+            greenSaturation: clampNumber(Number(delta.greenSaturation ?? manualOverrides.pro.greenSaturation), -92, -10),
+            orangeSaturation: clampNumber(Number(delta.orangeSaturation ?? manualOverrides.pro.orangeSaturation), 20, 88),
+            blackPoint: clampNumber(Number(delta.blackPoint ?? manualOverrides.pro.blackPoint), -22, 0),
+            dehaze: clampNumber(Number(delta.dehaze ?? manualOverrides.pro.dehaze), 0, 28)
+          };
+          awbSource = 'AI Refined ~95%';
+          const refined = refreshRenderParams(true);
+          updateAwbReadout();
+          if (shaderProgram) updateShaderUniforms(refined);
+          return refined;
+        } catch (error) {
+          console.warn('AI refinement fallback to Stage 1 80%', error);
+          return baseParams;
+        }
+      }
+
+      function openRecoverabilityModal(assessment, photoCanvas, filename) {
+        pendingGuardPhoto = { canvas: photoCanvas, filename };
+        guardReasonsList.replaceChildren();
+        assessment.reasons.forEach((reason) => {
+          const li = document.createElement('li');
+          li.textContent = reason;
+          guardReasonsList.appendChild(li);
+        });
+        guardMissingList.replaceChildren();
+        assessment.missingInfo.forEach((info) => {
+          const li = document.createElement('li');
+          li.textContent = info;
+          guardMissingList.appendChild(li);
+        });
+        recoverabilityModal.classList.add('is-open');
+        recoverabilityModal.setAttribute('aria-hidden', 'false');
+        setStatus('建議改用相機直拍', false);
+      }
+
+      function closeRecoverabilityModal(clearPending = true) {
+        recoverabilityModal.classList.remove('is-open');
+        recoverabilityModal.setAttribute('aria-hidden', 'true');
+        if (clearPending) pendingGuardPhoto = null;
+      }
+
+      function enterPhotoEditorWithCanvas(scaledCanvas, width, height, forceManualOnly = false) {
+        if (staticPhotoCanvas && staticPhotoCanvas !== scaledCanvas) { staticPhotoCanvas.width = 1; staticPhotoCanvas.height = 1; }
+        staticPhotoCanvas = scaledCanvas;
+        activeSource = 'photo';
+        refreshTorchAvailability();
+        updateBaselineReadout();
+        photoCompareOriginal = false;
+        document.getElementById('app').classList.add('is-photo-edit');
+        modeSwitchRow.hidden = true;
+        captureTools.hidden = true;
+        photoEditTools.hidden = false;
+        photoCompareButton.textContent = '原圖比較';
+        photoCompareButton.setAttribute('aria-pressed', 'false');
+        const profile = document.querySelector('.filter-readout .readout-value');
+        profile.innerHTML = '<span class="filter-swatch"></span>照片編輯';
+        setZoom(1);
+        resizeCanvas();
+        staticTextureNeedsUpload = true;
+        if (shaderProgram) updateShaderUniforms();
+        savedPhotoSnapshot = {
+          filter: clonePlain(manualOverrides.filter),
+          pro: clonePlain(manualOverrides.pro),
+          ev: manualOverrides.ev,
+          whiteBalance: [...whiteBalance],
+          awbTemp, awbTint, awbLocked, awbSource
+        };
+        if (forceManualOnly) {
+          photoAutoEyeMatchEnabled = false;
+          autoEyeMatchButton.setAttribute('aria-pressed', 'false');
+          autoEyeMatchButton.classList.remove('is-active');
+          markAwbManual();
+          setStatus('手動模式（未套用自動）', false);
+          showToast('已進入手動模式，請自行微調或返回相機');
+        } else {
+          photoAutoEyeMatchEnabled = true;
+          autoEyeMatchButton.setAttribute('aria-pressed', 'true');
+          autoEyeMatchButton.classList.add('is-active');
+          autoAdjustImportedPhotoToEyeMatch(staticPhotoCanvas);
+          setStatus('自動肉眼已套用', true);
+          showToast(`照片已載入 ${width}×${height}，已套用 80% 肉眼基準`);
+        }
+        holdHint.classList.add('is-hidden');
+      }
+
+      function autoAdjustImportedPhotoToEyeMatch(sourceCanvas) {
+        if (!sourceCanvas) return;
+        const metrics = classifyReefSpectrum(sourceCanvas);
+        applyStage1EyeMatch80(sourceCanvas, metrics);
       }
 
       async function importPhoto(file) {
         if (!file || !file.type.startsWith('image/')) { showToast('請選擇有效的照片檔'); return; }
-        showToast('載入照片並縮放至安全尺寸…');
+        showToast('載入照片並檢查可修性…');
         let decoded = null;
         try {
           decoded = await decodeImportedPhoto(file);
@@ -2832,40 +3069,15 @@
           scaled.width = width; scaled.height = height;
           const context = scaled.getContext('2d', { alpha:false });
           context.drawImage(decoded.source || decoded, 0, 0, width, height);
-          if (staticPhotoCanvas) { staticPhotoCanvas.width = 1; staticPhotoCanvas.height = 1; }
-          staticPhotoCanvas = scaled;
           if (typeof decoded.close === 'function') decoded.close();
           decoded = null;
-          activeSource = 'photo';
-          refreshTorchAvailability();
-          updateBaselineReadout();
-          photoCompareOriginal = false;
-          document.getElementById('app').classList.add('is-photo-edit');
-          modeSwitchRow.hidden = true;
-          captureTools.hidden = true;
-          photoEditTools.hidden = false;
-          photoCompareButton.textContent = '原圖比較';
-          photoCompareButton.setAttribute('aria-pressed', 'false');
-          const profile = document.querySelector('.filter-readout .readout-value');
-          profile.innerHTML = '<span class="filter-swatch"></span>照片編輯';
-          setZoom(1);
-          resizeCanvas();
-          staticTextureNeedsUpload = true;
-          if (shaderProgram) updateShaderUniforms();
-          savedPhotoSnapshot = {
-            filter: clonePlain(manualOverrides.filter),
-            pro: clonePlain(manualOverrides.pro),
-            ev: manualOverrides.ev,
-            whiteBalance: [...whiteBalance],
-            awbTemp, awbTint, awbLocked, awbSource
-          };
-          photoAutoEyeMatchEnabled = true;
-          autoEyeMatchButton.setAttribute('aria-pressed', 'true');
-          autoEyeMatchButton.classList.add('is-active');
-          autoAdjustImportedPhotoToEyeMatch(staticPhotoCanvas);
-          setStatus('自動肉眼已套用', true);
-          holdHint.classList.add('is-hidden');
-          showToast(`照片已載入 ${width}×${height}，已自動調整為肉眼感`);
+
+          const assessment = assessPhotoRecoverability(scaled);
+          if (!assessment.recoverable) {
+            openRecoverabilityModal(assessment, scaled, file.name || 'imported.jpg');
+            return;
+          }
+          enterPhotoEditorWithCanvas(scaled, width, height, false);
         } catch (error) {
           console.error(error);
           if (decoded && typeof decoded.close === 'function') decoded.close();
@@ -3423,6 +3635,25 @@
         if (staticPhotoCanvas) { staticPhotoCanvas.width = 1; staticPhotoCanvas.height = 1; }
         window.clearInterval(recordingTimerInterval);
         window.cancelAnimationFrame(animationFrame);
+      });
+
+      
+      guardReturnCamera.addEventListener('click', () => {
+        closeRecoverabilityModal(true);
+        if (activeSource === 'photo') returnToCamera();
+        else showToast('已停用硬修，請直接按快門拍攝');
+      });
+      guardCropRetry.addEventListener('click', () => {
+        closeRecoverabilityModal(true);
+        showToast('請先在相簿裁掉浮水印與邊框後再匯入');
+        photoPicker.click();
+      });
+      guardForceManual.addEventListener('click', () => {
+        const pending = pendingGuardPhoto;
+        closeRecoverabilityModal(true);
+        if (pending && pending.canvas) {
+          enterPhotoEditorWithCanvas(pending.canvas, pending.canvas.width, pending.canvas.height, true);
+        }
       });
 
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
