@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>珊瑚缸藍光濾鏡相機 v1.3.6</title>
+  <title>珊瑚缸藍光濾鏡相機 v1.3.7</title>
   <style>
     :root {
       --bg: #070a0d;
@@ -163,7 +163,7 @@
       display: none;
     }
 
-    /* Reject / Quality Warning Banner */
+    /* Reject / Quality Warning Banner (僅修圖模式顯示) */
     .reject-banner {
       position: absolute;
       top: 86px;
@@ -582,13 +582,13 @@
             <span class="status-dot" id="statusDot"></span>
             <span id="statusText">自動分流已啟用</span>
             <span style="opacity:0.45;">|</span>
-            <span>v1.3.6</span>
+            <span>v1.3.7</span>
           </div>
           <button class="btn-back-top hidden" id="btnBackTop">返回相機</button>
         </div>
       </div>
 
-      <!-- 拒修警告橫幅 (極端偏藍 / 嚴重過曝時顯示) -->
+      <!-- 拒修警告橫幅 (僅在修圖模式且極端偏藍 / 嚴重過曝時顯示) -->
       <div class="reject-banner" id="rejectBanner">
         <div class="reject-banner-head">
           <span id="rejectTitle">⚠️ 系統建議拒修</span>
@@ -636,7 +636,7 @@
     <!-- Settings & Pro Adjustment Drawer -->
     <div class="drawer" id="settingsDrawer">
       <div class="drawer-header">
-        <span>設定與 Pro 調整盤 (v1.3.6)</span>
+        <span>設定與 Pro 調整盤 (v1.3.7)</span>
         <button class="btn" id="btnCloseDrawer" style="padding:4px 10px;font-size:11px;">關閉</button>
       </div>
 
@@ -654,7 +654,7 @@
         </div>
 
         <label class="toggle-row">
-          <span>極端畫質拒修保護（過藍 / 過曝自動跳過）</span>
+          <span>極端畫質拒修保護（僅修圖模式生效）</span>
           <input type="checkbox" id="chkRejectGuard" checked />
         </label>
 
@@ -767,7 +767,7 @@
   </div>
 
   <script>
-    const VERSION = "v1.3.6";
+    const VERSION = "v1.3.7";
 
     const video = document.getElementById("video");
     const canvas = document.getElementById("canvas");
@@ -994,9 +994,11 @@
     }
 
     /**
-     * v1.3.6 拒修條件檢查：過度偏藍（紅色通道資訊嚴重缺失）或嚴重過曝（死白區域過大）
+     * v1.3.7 拒修條件檢查：僅在修圖模式（有 sourceImage）時觸發，
+     * 避免在拍照預覽模式遮擋畫面。
      */
     function checkRejectReason(stats) {
+      if (!sourceImage) return null;
       if (!state.rejectGuardEnabled || state.forceEditOverride) return null;
 
       if ((stats.brRatio > 4.2 && stats.avgR < 22) || stats.redStarvedRatio > 0.65) {
